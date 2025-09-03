@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organização de Mesa com Controle de Pedidos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --success: #28a745;
+            --table-color: #8b4513;
+            --chair-color: #2c3e50;
+            --text-light: #f8f9fa;
+            --chair-selected: #e74c3c;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            min-height: 100vh;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--dark);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            width: 100%;
+        }
+        
+        h1 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 1.8rem;
+        }
+        
+        .description {
+            color: #6c757d;
+            font-size: 0.9rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .search-container {
+            width: 100%;
+            margin-bottom: 1rem;
+            position: relative;
+            max-width: 800px;
+        }
+        
+        .search-container input {
+            width: 100%;
+            padding: 0.8rem 1rem 0.8rem 2.5rem;
+            border: 1px solid #ced4da;
+            border-radius: 50px;
+            font-size: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .search-container i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6c757d;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+        
+        .table-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            order: 1;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .section-header h2 {
+            color: var(--primary);
+            font-size: 1.3rem;
+        }
+        
+        .table-setup {
+            position: relative;
+            height: 200px;
+            margin: 0 auto;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            padding: 20px 0;
+        }
+        
+        .table {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            height: 100px;
+            background: linear-gradient(to bottom, var(--table-color), #6d4c41);
+            border: 8px solid #d4a76a;
+            border-radius: 10px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-align: center;
+            z-index: 2;
+        }
+        
+        .chairs-container {
+            display: flex;
+            justify-content: center;
+            position: relative;
+            height: 100%;
+            min-width: 800px;
+        }
+        
+        .chairs-row {
+            display: flex;
+            position: absolute;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .top-row {
+            top: 0;
+            width: 100%;
+        }
+        
+        .bottom-row {
+            bottom: 0;
+            width: 100%;
+        }
+        
+        .center-chair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+        }
+        
+        .chair {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(to bottom, var(--chair-color), #1a2530);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-light);
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-align: center;
+            z-index: 1;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+        
+        .chair:hover {
+            transform: scale(1.2);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .chair.selected {
+            background: linear-gradient(to bottom, var(--chair-selected), #c0392b);
+            transform: scale(1.3);
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.5);
+            z-index: 3;
+        }
+        
+        .chair-number {
+            font-size: 0.9rem;
+        }
+        
+        .guests-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            order: 2;
+        }
+        
+        .scroll-container {
+            max-height: 350px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        
+        th, td {
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        th {
+            background-color: #f8f9fa;
+            color: var(--primary);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover {
+            background-color: #f1f5f9;
+            cursor: pointer;
+        }
+        
+        tr.selected {
+            background-color: #ffeaea;
+            font-weight: bold;
+        }
+        
+        .guest-name {
+            font-weight: 500;
+        }
+        
+        .guest-place {
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary);
+        }
+        
+        .orders-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            order: 3;
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.8rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        input, select, button {
+            padding: 0.8rem;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 1rem;
+            width: 100%;
+        }
+        
+        button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        .btn-remove {
+            background: var(--accent);
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+        }
+        
+        .btn-remove:hover {
+            background: #c0392b;
+        }
+        
+        .orders-scroll {
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+        }
+        
+        .total-row {
+            font-weight: bold;
+            background-color: #e3f2fd;
+        }
+        
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: #6c757d;
+            font-size: 0.8rem;
+            width: 100%;
+        }
+        
+        /* Responsividade para tablets e desktops */
+        @media (min-width: 768px) {
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .description {
+                font-size: 1rem;
+            }
+            
+            .container {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1.5rem;
+            }
+            
+            .table-section {
+                grid-column: 1 / -1;
+                order: 1;
+            }
+            
+            .guests-section {
+                order: 2;
+            }
+            
+            .orders-section {
+                order: 3;
+            }
+            
+            .controls {
+                grid-template-columns: 1fr 1fr 1fr auto;
+            }
+            
+            .table-setup {
+                height: 250px;
+            }
+            
+            .table {
+                width: 500px;
+                height: 120px;
+            }
+            
+            .chair {
+                width: 45px;
+                height: 45px;
+            }
+        }
+        
+        @media (min-width: 992px) {
+            .table-setup {
+                height: 300px;
+            }
+            
+            .table {
+                width: 600px;
+                height: 150px;
+                font-size: 1.5rem;
+            }
+            
+            .chair {
+                width: 50px;
+                height: 50px;
+            }
+            
+            .chair-number {
+                font-size: 1rem;
+            }
+            
+            .container {
+                grid-template-columns: 2fr 1fr;
+            }
+            
+            .orders-section {
+                grid-column: 2;
+                grid-row: 2;
+            }
+            
+            .guests-section {
+                grid-column: 1;
+                grid-row: 2;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Organização de Mesa com Controle de Pedidos</h1>
+        <p class="description">Visualize onde cada convidado está sentado e gerencie os pedidos de refeições</p>
+    </header>
+    
+    <div class="search-container">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" placeholder="Pesquisar convidado por nome ou número...">
+    </div>
+    
+    <div class="container">
+        <div class="table-section">
+            <div class="section-header">
+                <h2>Visualização da Mesa</h2>
+            </div>
+            <div class="table-setup" id="tableSetup">
+                <div class="chairs-container">
+                    
+                    <div class="chairs-row top-row" id="topRow"></div>
+                    <div class="center-chair" id="centerChair"></div>
+                    <div class="chairs-row bottom-row" id="bottomRow"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="guests-section">
+            <div class="section-header">
+                <h2>Lista de Convidados</h2>
+            </div>
+            
+            <div class="scroll-container">
+                <table id="guestsTable">
+                    <thead>
+                        <tr>
+                            <th>Nº</th>
+                            <th>Nome</th>
+                            <th>Lugar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Conteúdo preenchido via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="orders-section">
+            <div class="section-header">
+                <h2>Controle de Pedidos</h2>
+            </div>
+            
+            <div class="controls">
+                <select id="guestSelect">
+                    <option value="">Selecione um convidado</option>
+                </select>
+                <input type="text" id="dishInput" placeholder="Prato solicitado">
+                <input type="number" id="priceInput" placeholder="Valor (MZN)" step="0.01" min="0">
+                <button id="addOrder">
+                    <i class="fas fa-plus"></i> Add
+                </button>
+            </div>
+            
+            <div class="orders-scroll">
+                <table id="ordersTable">
+                    <thead>
+                        <tr>
+                            <th>Nº</th>
+                            <th>Nome</th>
+                            <th>Prato</th>
+                            <th>Valor</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Conteúdo preenchido via JavaScript -->
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="3">Total</td>
+                            <td id="totalAmount">0,00 MZN</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Sistema de organização de lugares para evento especial | Layout Mobile First</p>
+    </footer>
+
+    <script>
+        // Dados dos convidados (número, nome e lugar)
+        const guests = [
+            { number: 1, name: "Graduado", place: "Centro" },
+            { number: 2, name: "Pai", place: "Superior" },
+            { number: 3, name: "Mae", place: "Superior" },
+            { number: 4, name: "Iran", place: "Superior" },
+            { number: 5, name: "Odete", place: "Superior" },
+            { number: 6, name: "Felizardo", place: "Superior" },
+            { number: 7, name: "Sergio", place: "Superior" },
+            { number: 8, name: "Alcácio", place: "Superior" },
+            { number: 9, name: "Sunzi", place: "Superior" },
+            { number: 10, name: "Jéssica", place: "Superior" },
+            { number: 11, name: "Milinga", place: "Superior" },
+            { number: 12, name: "Shelton", place: "Superior" },
+            { number: 13, name: "Tchakua", place: "Superior" },
+            { number: 14, name: "Laste", place: "Superior" },
+            { number: 15, name: "Clube", place: "Superior" },
+            { number: 16, name: "Matilde", place: "Inferior" },
+            { number: 17, name: "Claudio", place: "Inferior" },
+            { number: 18, name: "Daniela", place: "Inferior" },
+            { number: 19, name: "Sandra", place: "Inferior" },
+            { number: 20, name: "Nelito", place: "Inferior" },
+            { number: 21, name: "Neide", place: "Inferior" },
+            { number: 22, name: "Bude", place: "Inferior" },
+            { number: 23, name: "Tresia", place: "Inferior" },
+            { number: 24, name: "Mercia", place: "Inferior" },
+            { number: 25, name: "Edlene", place: "Inferior" },
+            { number: 26, name: "Moz", place: "Inferior" },
+            { number: 27, name: "Nira", place: "Inferior" },
+            { number: 28, name: "Marina", place: "Inferior" },
+            { number: 29, name: "Didi", place: "Inferior" }
+        ];
+
+        // Array para armazenar os pedidos
+        let orders = JSON.parse(localStorage.getItem('guestOrders')) || [];
+
+        // Posicionar cadeiras ao redor da mesa
+        function positionChairs() {
+            const topRow = document.getElementById('topRow');
+            const bottomRow = document.getElementById('bottomRow');
+            const centerChair = document.getElementById('centerChair');
+            
+            // Limpar cadeiras existentes
+            topRow.innerHTML = '';
+            bottomRow.innerHTML = '';
+            centerChair.innerHTML = '';
+            
+            // Posição do convidado 1 (no centro da mesa)
+            const center = document.createElement('div');
+            center.className = 'chair';
+            center.id = 'chair-1';
+            center.innerHTML = `<div class="chair-number">1</div>`;
+            center.addEventListener('click', () => selectGuest(1));
+            centerChair.appendChild(center);
+            
+            // Posicionar convidados 2 a 15 (fileira superior)
+            for (let i = 2; i <= 15; i++) {
+                const guest = guests.find(g => g.number === i);
+                if (guest) {
+                    const chair = document.createElement('div');
+                    chair.className = 'chair';
+                    chair.id = `chair-${i}`;
+                    chair.innerHTML = `<div class="chair-number">${i}</div>`;
+                    chair.addEventListener('click', () => selectGuest(i));
+                    topRow.appendChild(chair);
+                }
+            }
+            
+            // Posicionar convidados 16 a 29 (fileira inferior)
+            for (let i = 16; i <= 29; i++) {
+                const guest = guests.find(g => g.number === i);
+                if (guest) {
+                    const chair = document.createElement('div');
+                    chair.className = 'chair';
+                    chair.id = `chair-${i}`;
+                    chair.innerHTML = `<div class="chair-number">${i}</div>`;
+                    chair.addEventListener('click', () => selectGuest(i));
+                    bottomRow.appendChild(chair);
+                }
+            }
+        }
+        
+        // Preencher a tabela de convidados
+        function populateGuestsTable() {
+            const tableBody = document.querySelector('#guestsTable tbody');
+            tableBody.innerHTML = '';
+            
+            guests.forEach(guest => {
+                const row = document.createElement('tr');
+                row.id = `guest-${guest.number}`;
+                row.addEventListener('click', () => selectGuest(guest.number));
+                
+                row.innerHTML = `
+                    <td>${guest.number}</td>
+                    <td class="guest-name">${guest.name}</td>
+                    <td class="guest-place">${guest.place}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // Preencher o dropdown de seleção de convidados
+        function populateGuestSelect() {
+            const guestSelect = document.getElementById('guestSelect');
+            guestSelect.innerHTML = '<option value="">Selecione um convidado</option>';
+            
+            guests.forEach(guest => {
+                const option = document.createElement('option');
+                option.value = guest.number;
+                option.textContent = `${guest.number} - ${guest.name}`;
+                guestSelect.appendChild(option);
+            });
+        }
+        
+        // Selecionar um convidado (por número)
+        function selectGuest(guestNumber) {
+            // Remover seleção anterior
+            const selectedChairs = document.querySelectorAll('.chair.selected');
+            selectedChairs.forEach(chair => chair.classList.remove('selected'));
+            
+            const selectedRows = document.querySelectorAll('tr.selected');
+            selectedRows.forEach(row => row.classList.remove('selected'));
+            
+            // Adicionar nova seleção
+            const chair = document.getElementById(`chair-${guestNumber}`);
+            if (chair) {
+                chair.classList.add('selected');
+                
+                // Scroll para a cadeira se for mobile
+                if (window.innerWidth < 768) {
+                    const tableSetup = document.getElementById('tableSetup');
+                    const chairRect = chair.getBoundingClientRect();
+                    const tableRect = tableSetup.getBoundingClientRect();
+                    
+                    tableSetup.scrollLeft = chair.offsetLeft - (tableSetup.offsetWidth / 2) + (chair.offsetWidth / 2);
+                }
+            }
+            
+            const row = document.getElementById(`guest-${guestNumber}`);
+            if (row) {
+                row.classList.add('selected');
+                
+                // Scroll para a linha na tabela
+                row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            
+            // Selecionar no dropdown de pedidos
+            document.getElementById('guestSelect').value = guestNumber;
+        }
+        
+        // Adicionar um novo pedido
+        function addOrder() {
+            const guestSelect = document.getElementById('guestSelect');
+            const dishInput = document.getElementById('dishInput');
+            const priceInput = document.getElementById('priceInput');
+            
+            if (!guestSelect.value || !dishInput.value || !priceInput.value) {
+                alert('Por favor, preencha todos os campos!');
+                return;
+            }
+            
+            const guestNumber = parseInt(guestSelect.value);
+            const guest = guests.find(g => g.number === guestNumber);
+            
+            const order = {
+                guestNumber: guestNumber,
+                guestName: guest.name,
+                dish: dishInput.value,
+                price: parseFloat(priceInput.value),
+                id: Date.now() // ID único para o pedido
+            };
+            
+            orders.push(order);
+            saveOrders();
+            updateOrdersTable();
+            
+            // Limpar campos
+            dishInput.value = '';
+            priceInput.value = '';
+        }
+        
+        // Remover um pedido
+        function removeOrder(id) {
+            orders = orders.filter(order => order.id !== id);
+            saveOrders();
+            updateOrdersTable();
+        }
+        
+        // Salvar pedidos no localStorage
+        function saveOrders() {
+            localStorage.setItem('guestOrders', JSON.stringify(orders));
+        }
+        
+        // Atualizar a tabela de pedidos
+        function updateOrdersTable() {
+            const tableBody = document.querySelector('#ordersTable tbody');
+            const totalAmountElement = document.getElementById('totalAmount');
+            
+            // Limpar tabela
+            tableBody.innerHTML = '';
+            
+            // Adicionar pedidos
+            let total = 0;
+            orders.forEach((order) => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td>${order.guestNumber}</td>
+                    <td>${order.guestName}</td>
+                    <td>${order.dish}</td>
+                    <td>${formatCurrency(order.price)}</td>
+                    <td>
+                        <button class="btn-remove" onclick="removeOrder(${order.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+                total += order.price;
+            });
+            
+            // Atualizar total
+            totalAmountElement.textContent = `${formatCurrency(total)} MZN`;
+        }
+        
+        // Formatar valor como moeda MZN
+        function formatCurrency(value) {
+            return value.toLocaleString('pt-BR', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+        
+        // Pesquisar convidados
+        function searchGuests() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (searchTerm.length < 1) {
+                return;
+            }
+            
+            // Procurar correspondências
+            const matches = guests.filter(guest => 
+                guest.number.toString().includes(searchTerm) || 
+                guest.name.toLowerCase().includes(searchTerm)
+            );
+            
+            // Selecionar o primeiro resultado
+            if (matches.length > 0) {
+                selectGuest(matches[0].number);
+            }
+        }
+        
+        // Inicializar a página
+        window.onload = function() {
+            positionChairs();
+            populateGuestsTable();
+            populateGuestSelect();
+            updateOrdersTable();
+            
+            // Configurar eventos
+            document.getElementById('searchInput').addEventListener('input', searchGuests);
+            document.getElementById('addOrder').addEventListener('click', addOrder);
+            
+            // Selecionar o primeiro convidado por padrão
+            selectGuest(1);
+        };
+        
+        // Torna as funções globais para acesso pelos event listeners
+        window.removeOrder = removeOrder;
+        window.selectGuest = selectGuest;
+    </script>
+</body>
+</html>
