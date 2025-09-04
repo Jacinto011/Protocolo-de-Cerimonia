@@ -13,6 +13,7 @@
             --light: #f8f9fa;
             --dark: #343a40;
             --success: #28a745;
+            --warning: #ffc107;
             --table-color: #8b4513;
             --chair-color: #2c3e50;
             --text-light: #f8f9fa;
@@ -276,6 +277,52 @@
             margin-bottom: 1.5rem;
         }
         
+        .order-type-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .order-type-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            background: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .order-type-btn.active {
+            background: var(--secondary);
+            color: white;
+            border-color: var(--secondary);
+        }
+        
+        .menu-controls {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.8rem;
+        }
+        
+        .custom-item-toggle {
+            text-align: center;
+            color: var(--secondary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .custom-item-toggle:hover {
+            text-decoration: underline;
+        }
+        
+        .custom-item-controls {
+            display: none;
+            grid-template-columns: 1fr;
+            gap: 0.8rem;
+            margin-top: 0.5rem;
+        }
+        
         input, select, button {
             padding: 0.8rem;
             border: 1px solid #ced4da;
@@ -360,7 +407,15 @@
             }
             
             .controls {
-                grid-template-columns: 1fr 1fr 1fr auto;
+                grid-template-columns: 1fr 1fr auto;
+            }
+            
+            .menu-controls {
+                grid-template-columns: 2fr 1fr auto;
+            }
+            
+            .custom-item-controls {
+                grid-template-columns: 1fr 1fr auto;
             }
             
             .table-setup {
@@ -466,13 +521,38 @@
                 <h2>Controle de Pedidos</h2>
             </div>
             
+
+            
             <div class="controls">
                 <select id="guestSelect">
-                    <option value="">Selecione um convidado</option>
+                    <option value="">Convidado (opcional)</option>
                 </select>
-                <input type="text" id="dishInput" placeholder="Prato solicitado">
-                <input type="number" id="priceInput" placeholder="Valor (MZN)" step="0.01" min="0">
+            </div>
+
+                        <div class="order-type-selector">
+                <button class="order-type-btn active" data-type="comida">Comidas</button>
+                <button class="order-type-btn" data-type="bebida">Bebidas</button>
+                <button class="order-type-btn" data-type="alcool">Bebidas Alcoólicas</button>
+            </div>
+            
+            <div class="menu-controls" id="menuControls">
+                <select id="itemSelect">
+                    <option value="">Selecione um item</option>
+                </select>
+                <input type="number" id="quantityInput" placeholder="Qtd" min="1" value="1">
                 <button id="addOrder">
+                    <i class="fas fa-plus"></i> Add
+                </button>
+            </div>
+            
+            <div class="custom-item-toggle" id="customItemToggle">
+                <i class="fas fa-plus-circle"></i> Adicionar item personalizado
+            </div>
+            
+            <div class="custom-item-controls" id="customItemControls">
+                <input type="text" id="customItemInput" placeholder="Nome do item">
+                <input type="number" id="customPriceInput" placeholder="Preço (MZN)" step="0.01" min="0">
+                <button id="addCustomOrder">
                     <i class="fas fa-plus"></i> Add
                 </button>
             </div>
@@ -481,10 +561,10 @@
                 <table id="ordersTable">
                     <thead>
                         <tr>
-                            <th>Nº</th>
-                            <th>Nome</th>
-                            <th>Prato</th>
+                            <th>Item</th>
+                            <th>Qtd</th>
                             <th>Valor</th>
+                            <th>Conv.</th>
                             <th>Ações</th>
                         </tr>
                     </thead>
@@ -493,9 +573,9 @@
                     </tbody>
                     <tfoot>
                         <tr class="total-row">
-                            <td colspan="3">Total</td>
+                            <td colspan="2">Total</td>
                             <td id="totalAmount">0,00 MZN</td>
-                            <td></td>
+                            <td colspan="2"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -541,8 +621,31 @@
             { number: 29, name: "Didi", place: "Inferior" }
         ];
 
+        // Menu de pratos e bebidas
+        const menu = {
+            comida: [
+                { name: "Frango", price: 1300 },
+                { name: "Tiboni", price: 850 },
+                { name: "Beef", price: 1000 },
+                { name: "Lulas", price: 1000 },
+                { name: "Lasanha", price: 900 }
+            ],
+            bebida: [
+                { name: "Refresco Lata", price: 80 },
+                { name: "Tónica/Gin Geral", price: 80 },
+                { name: "Sumo", price: 250 }
+            ],
+            alcool: [
+                { name: "Txoti", price: 90 },
+                { name: "Txillar", price: 100 },
+                { name: "Brutal", price: 250 },
+                { name: "Savana", price: 150 }
+            ]
+        };
+
         // Array para armazenar os pedidos
         let orders = JSON.parse(localStorage.getItem('guestOrders')) || [];
+        let currentMenuType = 'comida';
 
         // Posicionar cadeiras ao redor da mesa
         function positionChairs() {
@@ -613,13 +716,27 @@
         // Preencher o dropdown de seleção de convidados
         function populateGuestSelect() {
             const guestSelect = document.getElementById('guestSelect');
-            guestSelect.innerHTML = '<option value="">Selecione um convidado</option>';
+            guestSelect.innerHTML = '<option value="">Convidado (opcional)</option>';
             
             guests.forEach(guest => {
                 const option = document.createElement('option');
                 option.value = guest.number;
                 option.textContent = `${guest.number} - ${guest.name}`;
                 guestSelect.appendChild(option);
+            });
+        }
+        
+        // Preencher o dropdown de itens do menu
+        function populateItemSelect() {
+            const itemSelect = document.getElementById('itemSelect');
+            itemSelect.innerHTML = '<option value="">Selecione um item</option>';
+            
+            menu[currentMenuType].forEach(item => {
+                const option = document.createElement('option');
+                option.value = item.name;
+                option.textContent = `${item.name} - ${formatCurrency(item.price)} MZN`;
+                option.dataset.price = item.price;
+                itemSelect.appendChild(option);
             });
         }
         
@@ -659,25 +776,31 @@
             document.getElementById('guestSelect').value = guestNumber;
         }
         
-        // Adicionar um novo pedido
+        // Adicionar um novo pedido do menu
         function addOrder() {
             const guestSelect = document.getElementById('guestSelect');
-            const dishInput = document.getElementById('dishInput');
-            const priceInput = document.getElementById('priceInput');
+            const itemSelect = document.getElementById('itemSelect');
+            const quantityInput = document.getElementById('quantityInput');
             
-            if (!guestSelect.value || !dishInput.value || !priceInput.value) {
-                alert('Por favor, preencha todos os campos!');
+            if (!itemSelect.value || !quantityInput.value || quantityInput.value < 1) {
+                alert('Por favor, selecione um item e informe a quantidade!');
                 return;
             }
             
-            const guestNumber = parseInt(guestSelect.value);
-            const guest = guests.find(g => g.number === guestNumber);
+            const guestNumber = guestSelect.value ? parseInt(guestSelect.value) : null;
+            const guestName = guestNumber ? guests.find(g => g.number === guestNumber).name : '';
+            const selectedOption = itemSelect.options[itemSelect.selectedIndex];
+            const itemName = selectedOption.value;
+            const itemPrice = parseFloat(selectedOption.dataset.price);
+            const quantity = parseInt(quantityInput.value);
+            const totalPrice = itemPrice * quantity;
             
             const order = {
+                item: itemName,
+                quantity: quantity,
+                price: totalPrice,
                 guestNumber: guestNumber,
-                guestName: guest.name,
-                dish: dishInput.value,
-                price: parseFloat(priceInput.value),
+                guestName: guestName,
                 id: Date.now() // ID único para o pedido
             };
             
@@ -686,8 +809,41 @@
             updateOrdersTable();
             
             // Limpar campos
-            dishInput.value = '';
-            priceInput.value = '';
+            quantityInput.value = 1;
+        }
+        
+        // Adicionar um pedido personalizado
+        function addCustomOrder() {
+            const guestSelect = document.getElementById('guestSelect');
+            const customItemInput = document.getElementById('customItemInput');
+            const customPriceInput = document.getElementById('customPriceInput');
+            
+            if (!customItemInput.value || !customPriceInput.value) {
+                alert('Por favor, preencha todos os campos do item personalizado!');
+                return;
+            }
+            
+            const guestNumber = guestSelect.value ? parseInt(guestSelect.value) : null;
+            const guestName = guestNumber ? guests.find(g => g.number === guestNumber).name : '';
+            const itemName = customItemInput.value;
+            const itemPrice = parseFloat(customPriceInput.value);
+            
+            const order = {
+                item: itemName,
+                quantity: 1,
+                price: itemPrice,
+                guestNumber: guestNumber,
+                guestName: guestName,
+                id: Date.now() // ID único para o pedido
+            };
+            
+            orders.push(order);
+            saveOrders();
+            updateOrdersTable();
+            
+            // Limpar campos
+            customItemInput.value = '';
+            customPriceInput.value = '';
         }
         
         // Remover um pedido
@@ -716,10 +872,10 @@
                 const row = document.createElement('tr');
                 
                 row.innerHTML = `
-                    <td>${order.guestNumber}</td>
-                    <td>${order.guestName}</td>
-                    <td>${order.dish}</td>
+                    <td>${order.item}</td>
+                    <td>${order.quantity}</td>
                     <td>${formatCurrency(order.price)}</td>
+                    <td>${order.guestNumber ? order.guestNumber : '-'}</td>
                     <td>
                         <button class="btn-remove" onclick="removeOrder(${order.id})">
                             <i class="fas fa-trash"></i>
@@ -763,16 +919,50 @@
             }
         }
         
+        // Alternar tipo de menu
+        function changeMenuType(type) {
+            currentMenuType = type;
+            populateItemSelect();
+            
+            // Atualizar botões ativos
+            document.querySelectorAll('.order-type-btn').forEach(btn => {
+                if (btn.dataset.type === type) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+        
         // Inicializar a página
         window.onload = function() {
             positionChairs();
             populateGuestsTable();
             populateGuestSelect();
+            populateItemSelect();
             updateOrdersTable();
             
             // Configurar eventos
             document.getElementById('searchInput').addEventListener('input', searchGuests);
             document.getElementById('addOrder').addEventListener('click', addOrder);
+            document.getElementById('addCustomOrder').addEventListener('click', addCustomOrder);
+            
+            // Eventos para os botões de tipo de menu
+            document.querySelectorAll('.order-type-btn').forEach(btn => {
+                btn.addEventListener('click', () => changeMenuType(btn.dataset.type));
+            });
+            
+            // Evento para toggle de item personalizado
+            document.getElementById('customItemToggle').addEventListener('click', function() {
+                const customControls = document.getElementById('customItemControls');
+                if (customControls.style.display === 'grid') {
+                    customControls.style.display = 'none';
+                    this.innerHTML = '<i class="fas fa-plus-circle"></i> Adicionar item personalizado';
+                } else {
+                    customControls.style.display = 'grid';
+                    this.innerHTML = '<i class="fas fa-minus-circle"></i> Cancelar item personalizado';
+                }
+            });
             
             // Selecionar o primeiro convidado por padrão
             selectGuest(1);
